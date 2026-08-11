@@ -14,6 +14,10 @@ void saveConfig() {
   preferences.putString("webPass", config.webPass);
   preferences.putString("numBlkList", config.numberBlackList);
   preferences.putString("notifyIcon", config.notificationIcon);
+  preferences.putString("cellularApnName", config.cellularApnName);
+  preferences.putString("cellularApn", config.cellularApn);
+  preferences.putString("cellularApnUser", config.cellularApnUser);
+  preferences.putString("cellularApnPass", config.cellularApnPass);
   
   // 保存推送通道配置
   for (int i = 0; i < MAX_PUSH_CHANNELS; i++) {
@@ -45,6 +49,10 @@ void loadConfig() {
   config.numberBlackList = preferences.getString("numBlkList", "");
   config.notificationIcon = preferences.getString("notifyIcon", "📱");
   if (config.notificationIcon.length() == 0) config.notificationIcon = "📱";
+  config.cellularApnName = preferences.getString("cellularApnName", "");
+  config.cellularApn = preferences.getString("cellularApn", "");
+  config.cellularApnUser = preferences.getString("cellularApnUser", "");
+  config.cellularApnPass = preferences.getString("cellularApnPass", "");
   
   // 加载推送通道配置
   for (int i = 0; i < MAX_PUSH_CHANNELS; i++) {

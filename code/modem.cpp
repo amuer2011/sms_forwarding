@@ -136,6 +136,43 @@ bool saveCurrentNetwork(const String& iccid, const String& imsi) {
   return true;
 }
 
+bool configureCellularDataProfile(const String& apn,
+                                  const String& username,
+                                  const String& password) {
+  String pdpCommand = "AT+CGDCONT=1,\"IP\",\"";
+  pdpCommand += apn;
+  pdpCommand += "\"";
+  if (!sendATandWaitOK(pdpCommand.c_str(), 5000)) {
+    logCaptureLn(String("⚠️ APN设置失败: ") + apn);
+    return false;
+  }
+
+  if (username.length() == 0 && password.length() == 0) {
+    if (!sendATandWaitOK("AT+CGAUTH=1,0", 5000)) {
+      logCaptureLn(String("⚠️ 清除APN认证参数失败"));
+      return false;
+    }
+  } else {
+    if (username.length() == 0 || password.length() == 0) {
+      logCaptureLn(String("⚠️ APN用户名和密码必须同时填写"));
+      return false;
+    }
+
+    String authCommand = "AT+CGAUTH=1,1,\"";
+    authCommand += username;
+    authCommand += "\",\"";
+    authCommand += password;
+    authCommand += "\"";
+    if (!sendATandWaitOK(authCommand.c_str(), 5000)) {
+      logCaptureLn(String("⚠️ APN认证参数设置失败"));
+      return false;
+    }
+  }
+
+  logCaptureLn(String("已设置蜂窝数据APN: ") + apn);
+  return true;
+}
+
 bool tryManualNetwork(const char* plmn, const String& iccid, const String& imsi) {
   String command = "AT+COPS=1,2,\"";
   command += plmn;
@@ -277,6 +314,17 @@ void modemInit() {
   } else {
     logCaptureLn(String("该型号无法配置(AT+CGACT=0,1)，跳过该命令，会不会消耗流量？自求多福"));
   }
+
+  // Leave the modem's default profile untouched unless the user configured an
+  // APN in the Web UI. The project uses WiFi for SMS forwarding.
+  if (config.cellularApn.length() > 0) {
+    configureCellularDataProfile(config.cellularApn,
+                                 config.cellularApnUser,
+                                 config.cellularApnPass);
+  } else {
+    logCaptureLn(String("未配置自定义APN，保留模组默认配置"));
+  }
+
   while (!sendATandWaitOK("AT+CNMI=2,2,0,0,0", 1000)) {
     logCaptureLn(String("设置CNMI失败，重试..."));
     blink_short();

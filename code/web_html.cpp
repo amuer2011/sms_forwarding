@@ -397,6 +397,34 @@ const char* htmlPage = R"rawliteral(
           <div class="result-box" id="pingResult"></div>
         </div>
       </div>
+      <form action="/save" method="POST" id="cellularApnForm">
+      <div class="card">
+        <div class="card-header">📶 蜂窝数据 APN</div>
+        <div class="card-body">
+          <div class="form-warning">默认留空，不会修改模组原有 APN。填写并保存后，重启模组即可应用。</div>
+          <div class="form-group">
+            <label class="form-label">名称（仅用于标识）</label>
+            <input class="form-input" type="text" name="cellularApnName" value="%CELLULAR_APN_NAME%" placeholder="Talkmobile PAYG">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">APN</label>
+              <input class="form-input" type="text" name="cellularApn" value="%CELLULAR_APN%" placeholder="payg.talkmobile.co.uk" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="form-label">用户名</label>
+              <input class="form-input" type="text" name="cellularApnUser" value="%CELLULAR_APN_USER%" placeholder="wap" autocomplete="off">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">密码</label>
+            <input class="form-input" type="password" name="cellularApnPass" value="%CELLULAR_APN_PASS%" placeholder="wap" autocomplete="new-password">
+          </div>
+          <p class="form-hint">填写 APN 后，用户名和密码要么都填写，要么都留空。MMSC、MMS 代理、MCC/MNC 不用于本项目。</p>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-save">保存 APN 配置</button>
+      </form>
       <div class="card">
         <div class="card-header">📡 WiFi 控制</div>
         <div class="card-body">

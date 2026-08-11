@@ -45,6 +45,10 @@ struct Config {
   String webPass;      // Web管理密码
   String numberBlackList;  // 号码黑名单（换行符分隔）
   String notificationIcon; // 推送消息前缀，用于区分设备
+  String cellularApnName;  // 蜂窝数据配置名称（仅用于显示）
+  String cellularApn;      // 蜂窝数据 APN，留空则保留模组默认配置
+  String cellularApnUser;  // 蜂窝数据认证用户名
+  String cellularApnPass;  // 蜂窝数据认证密码
 };
 
 // 默认Web管理账号密码

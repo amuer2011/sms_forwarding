@@ -24,6 +24,15 @@ static void _logCommit() {
   }
 }
 
+static String htmlEscape(const String& value) {
+  String escaped = value;
+  escaped.replace("&", "&amp;");
+  escaped.replace("\"", "&quot;");
+  escaped.replace("<", "&lt;");
+  escaped.replace(">", "&gt;");
+  return escaped;
+}
+
 void logCapture(const String& msg) {
   Serial.print(msg);
   _logLine += msg;
@@ -92,6 +101,10 @@ void handleRoot() {
   html.replace("%SMTP_SEND_TO%", config.smtpSendTo);
   html.replace("%ADMIN_PHONE%", config.adminPhone);
   html.replace("%NUMBER_BLACK_LIST%", config.numberBlackList);
+  html.replace("%CELLULAR_APN_NAME%", htmlEscape(config.cellularApnName));
+  html.replace("%CELLULAR_APN%", htmlEscape(config.cellularApn));
+  html.replace("%CELLULAR_APN_USER%", htmlEscape(config.cellularApnUser));
+  html.replace("%CELLULAR_APN_PASS%", htmlEscape(config.cellularApnPass));
   String notificationIconHtml = config.notificationIcon;
   notificationIconHtml.replace("&", "&amp;");
   notificationIconHtml.replace("\"", "&quot;");
@@ -895,6 +908,24 @@ void handleSave() {
     config.notificationIcon = server.arg("notificationIcon");
     config.notificationIcon.trim();
     if (config.notificationIcon.length() == 0) config.notificationIcon = "📱";
+  }
+
+  // 蜂窝数据 APN：全部留空时不覆盖模组默认配置
+  if (server.hasArg("cellularApnName")) {
+    config.cellularApnName = server.arg("cellularApnName");
+    config.cellularApnName.trim();
+  }
+  if (server.hasArg("cellularApn")) {
+    config.cellularApn = server.arg("cellularApn");
+    config.cellularApn.trim();
+  }
+  if (server.hasArg("cellularApnUser")) {
+    config.cellularApnUser = server.arg("cellularApnUser");
+    config.cellularApnUser.trim();
+  }
+  if (server.hasArg("cellularApnPass")) {
+    config.cellularApnPass = server.arg("cellularApnPass");
+    config.cellularApnPass.trim();
   }
 
   // 推送通道配置：只在对应通道的字段存在时更新
