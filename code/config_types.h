@@ -32,6 +32,17 @@ struct PushChannel {
   String customBody;      // 自定义请求体模板（使用 {sender} {message} {timestamp} 占位符）
 };
 
+// 按 SIM 卡身份匹配的蜂窝数据配置
+#define MAX_CELLULAR_APN_PROFILES 5
+struct CellularApnProfile {
+  String name;            // 配置名称（仅用于显示）
+  String iccid;           // 优先使用的 SIM 卡 ICCID
+  String imsi;            // ICCID 读取不到时使用的 IMSI
+  String apn;             // APN，留空则保留模组默认配置
+  String user;            // APN 认证用户名
+  String pass;            // APN 认证密码
+};
+
 // 配置参数结构体
 struct Config {
   String smtpServer;
@@ -49,6 +60,7 @@ struct Config {
   String cellularApn;      // 蜂窝数据 APN，留空则保留模组默认配置
   String cellularApnUser;  // 蜂窝数据认证用户名
   String cellularApnPass;  // 蜂窝数据认证密码
+  CellularApnProfile cellularApnProfiles[MAX_CELLULAR_APN_PROFILES];
 };
 
 // 默认Web管理账号密码

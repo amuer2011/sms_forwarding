@@ -1,6 +1,7 @@
 #include "modem.h"
 #include "web_handlers.h"
 #include "network_recovery.h"
+#include "config.h"
 
 #include <string.h>
 #include <time.h>
@@ -315,14 +316,32 @@ void modemInit() {
     logCaptureLn(String("该型号无法配置(AT+CGACT=0,1)，跳过该命令，会不会消耗流量？自求多福"));
   }
 
-  // Leave the modem's default profile untouched unless the user configured an
-  // APN in the Web UI. The project uses WiFi for SMS forwarding.
-  if (config.cellularApn.length() > 0) {
+  const String iccid = queryIccid();
+  const String imsi = queryImsi();
+  if (iccid.length() > 0) logCaptureLn(String("已读取SIM ICCID"));
+  else logCaptureLn(String("⚠️ 未读取到SIM ICCID，将使用IMSI兜底"));
+  if (imsi.length() == 0) logCaptureLn(String("⚠️ 未读取到SIM IMSI"));
+
+  // 先尝试当前 SIM 的专用配置，未匹配时再使用旧版全局 APN 作为默认回退。
+  const CellularApnProfile* simApn = findCellularApnProfile(iccid, imsi);
+  if (simApn != nullptr) {
+    if (simApn->apn.length() > 0) {
+      if (simApn->name.length() > 0) {
+        logCaptureLn(String("已匹配当前SIM专用APN配置: ") + simApn->name);
+      } else {
+        logCaptureLn(String("已匹配当前SIM专用APN配置"));
+      }
+      configureCellularDataProfile(simApn->apn, simApn->user, simApn->pass);
+    } else {
+      logCaptureLn(String("已匹配当前SIM专用配置，但APN留空，保留模组默认配置"));
+    }
+  } else if (config.cellularApn.length() > 0) {
     configureCellularDataProfile(config.cellularApn,
                                  config.cellularApnUser,
                                  config.cellularApnPass);
+    logCaptureLn(String("当前SIM未匹配专用配置，使用通用默认APN"));
   } else {
-    logCaptureLn(String("未配置自定义APN，保留模组默认配置"));
+    logCaptureLn(String("当前SIM未匹配专用配置，保留模组默认APN"));
   }
 
   while (!sendATandWaitOK("AT+CNMI=2,2,0,0,0", 1000)) {
@@ -335,12 +354,6 @@ void modemInit() {
     blink_short();
   }
   logCaptureLn(String("PDU模式设置完成"));
-
-  const String iccid = queryIccid();
-  const String imsi = queryImsi();
-  if (iccid.length() > 0) logCaptureLn(String("已读取SIM ICCID"));
-  else logCaptureLn(String("⚠️ 未读取到SIM ICCID，将使用IMSI兜底"));
-  if (imsi.length() == 0) logCaptureLn(String("⚠️ 未读取到SIM IMSI"));
 
   logCaptureLn(String("开始自动选网，最长等待120秒..."));
   if (!sendATandWaitOK("AT+COPS=0", 10000)) {

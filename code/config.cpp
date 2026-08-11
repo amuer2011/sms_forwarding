@@ -18,6 +18,15 @@ void saveConfig() {
   preferences.putString("cellularApn", config.cellularApn);
   preferences.putString("cellularApnUser", config.cellularApnUser);
   preferences.putString("cellularApnPass", config.cellularApnPass);
+  for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+    String prefix = "apn" + String(i);
+    preferences.putString((prefix + "Name").c_str(), config.cellularApnProfiles[i].name);
+    preferences.putString((prefix + "Iccid").c_str(), config.cellularApnProfiles[i].iccid);
+    preferences.putString((prefix + "Imsi").c_str(), config.cellularApnProfiles[i].imsi);
+    preferences.putString((prefix + "Value").c_str(), config.cellularApnProfiles[i].apn);
+    preferences.putString((prefix + "User").c_str(), config.cellularApnProfiles[i].user);
+    preferences.putString((prefix + "Pass").c_str(), config.cellularApnProfiles[i].pass);
+  }
   
   // 保存推送通道配置
   for (int i = 0; i < MAX_PUSH_CHANNELS; i++) {
@@ -53,6 +62,15 @@ void loadConfig() {
   config.cellularApn = preferences.getString("cellularApn", "");
   config.cellularApnUser = preferences.getString("cellularApnUser", "");
   config.cellularApnPass = preferences.getString("cellularApnPass", "");
+  for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+    String prefix = "apn" + String(i);
+    config.cellularApnProfiles[i].name = preferences.getString((prefix + "Name").c_str(), "");
+    config.cellularApnProfiles[i].iccid = preferences.getString((prefix + "Iccid").c_str(), "");
+    config.cellularApnProfiles[i].imsi = preferences.getString((prefix + "Imsi").c_str(), "");
+    config.cellularApnProfiles[i].apn = preferences.getString((prefix + "Value").c_str(), "");
+    config.cellularApnProfiles[i].user = preferences.getString((prefix + "User").c_str(), "");
+    config.cellularApnProfiles[i].pass = preferences.getString((prefix + "Pass").c_str(), "");
+  }
   
   // 加载推送通道配置
   for (int i = 0; i < MAX_PUSH_CHANNELS; i++) {
@@ -78,6 +96,27 @@ void loadConfig() {
   
   preferences.end();
   logCaptureLn(String("配置已加载"));
+}
+
+const CellularApnProfile* findCellularApnProfile(const String& iccid,
+                                                  const String& imsi) {
+  // ICCID 可用时优先精确匹配，避免同一 IMSI 的旧配置误套用到另一张卡。
+  if (iccid.length() > 0) {
+    for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+      const CellularApnProfile& profile = config.cellularApnProfiles[i];
+      if (profile.iccid.length() > 0 && profile.iccid == iccid) return &profile;
+    }
+    return nullptr;
+  }
+
+  // 模组读不到 ICCID 时，允许配置中的 IMSI 生效。
+  if (imsi.length() > 0) {
+    for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+      const CellularApnProfile& profile = config.cellularApnProfiles[i];
+      if (profile.imsi.length() > 0 && profile.imsi == imsi) return &profile;
+    }
+  }
+  return nullptr;
 }
 
 // 检查推送通道是否有效配置

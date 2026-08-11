@@ -138,6 +138,16 @@ const char* htmlPage = R"rawliteral(
     .push-channel-body textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
     .push-type-hint { font-size: 11px; color: var(--body); margin-top: 4px; padding: 8px 12px; background: var(--canvas-soft-2); border-radius: var(--radius-sm); font-family: 'SF Mono','Cascadia Code','JetBrains Mono','Consolas',monospace; line-height: 1.5; }
 
+    /* SIM APN Profiles */
+    .apn-profile { border-top: 1px solid var(--hairline); padding: 18px 0 4px; }
+    .apn-profile:first-child { border-top: 0; padding-top: 0; }
+    .apn-profile-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .apn-profile-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .apn-profile-note { font-size: 10px; color: var(--mute); font-family: 'SF Mono','Cascadia Code','JetBrains Mono','Consolas',monospace; white-space: nowrap; }
+    .apn-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+    .apn-profile-grid .form-group { min-width: 0; }
+    .apn-identity { font-family: 'SF Mono','Cascadia Code','JetBrains Mono','Consolas',monospace; letter-spacing: 0; }
+
     /* Result Boxes */
     .result-box { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); display: none; font-size: 12px; line-height: 1.5; }
     .result-success { background: #e8f5e9; color: #2e7d32; display: block; }
@@ -185,6 +195,9 @@ const char* htmlPage = R"rawliteral(
       :root { --sidebar-w: 50px; }
       .overview-grid { grid-template-columns: 1fr; }
       .icon-picker { grid-template-columns: 1fr; gap: 8px; }
+      .apn-profile-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+      .apn-profile-note { white-space: normal; }
+      .apn-profile-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -401,9 +414,9 @@ const char* htmlPage = R"rawliteral(
       <div class="card">
         <div class="card-header">📶 蜂窝数据 APN</div>
         <div class="card-body">
-          <div class="form-warning">默认留空，不会修改模组原有 APN。填写并保存后，重启模组即可应用。</div>
+          <div class="form-warning">下面的通用默认 APN 只用于未匹配到 SIM 专用配置的情况。填写并保存后，重启模组即可应用。</div>
           <div class="form-group">
-            <label class="form-label">名称（仅用于标识）</label>
+            <label class="form-label">通用配置名称（仅用于标识）</label>
             <input class="form-input" type="text" name="cellularApnName" value="%CELLULAR_APN_NAME%" placeholder="Talkmobile PAYG">
           </div>
           <div class="form-row">
@@ -421,6 +434,13 @@ const char* htmlPage = R"rawliteral(
             <input class="form-input" type="password" name="cellularApnPass" value="%CELLULAR_APN_PASS%" placeholder="wap" autocomplete="new-password">
           </div>
           <p class="form-hint">填写 APN 后，用户名和密码要么都填写，要么都留空。MMSC、MMS 代理、MCC/MNC 不用于本项目。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">🪪 SIM 专用 APN</div>
+        <div class="card-body">
+          <p class="form-hint" style="margin:0 0 14px;">为不同 SIM 卡分别保存 APN。启动时先按 ICCID 匹配；只有模组读不到 ICCID 时才按 IMSI 匹配。可在“模组诊断 → SIM 卡信息”读取这两个号码，空白行不会参与匹配。</p>
+          <div class="apn-profile-list">%CELLULAR_APN_PROFILES%</div>
         </div>
       </div>
       <button type="submit" class="btn btn-primary btn-block btn-save">保存 APN 配置</button>

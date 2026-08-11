@@ -105,6 +105,25 @@ void handleRoot() {
   html.replace("%CELLULAR_APN%", htmlEscape(config.cellularApn));
   html.replace("%CELLULAR_APN_USER%", htmlEscape(config.cellularApnUser));
   html.replace("%CELLULAR_APN_PASS%", htmlEscape(config.cellularApnPass));
+
+  String apnProfilesHtml;
+  apnProfilesHtml.reserve(MAX_CELLULAR_APN_PROFILES * 900);
+  for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+    const CellularApnProfile& profile = config.cellularApnProfiles[i];
+    String idx = String(i);
+    apnProfilesHtml += "<div class=\"apn-profile\">";
+    apnProfilesHtml += "<div class=\"apn-profile-heading\"><span class=\"apn-profile-title\">SIM 专用配置 " + String(i + 1) + "</span>";
+    apnProfilesHtml += "<span class=\"apn-profile-note\">ICCID 优先 · IMSI 兜底</span></div>";
+    apnProfilesHtml += "<div class=\"apn-profile-grid\">";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">配置名称</label><input class=\"form-input\" type=\"text\" name=\"cellularApn" + idx + "Name\" value=\"" + htmlEscape(profile.name) + "\" placeholder=\"例如：办公卡\" autocomplete=\"off\"></div>";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">APN</label><input class=\"form-input\" type=\"text\" name=\"cellularApn" + idx + "Value\" value=\"" + htmlEscape(profile.apn) + "\" placeholder=\"例如：internet\" autocomplete=\"off\"></div>";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">ICCID（推荐）</label><input class=\"form-input apn-identity\" type=\"text\" inputmode=\"numeric\" name=\"cellularApn" + idx + "Iccid\" value=\"" + htmlEscape(profile.iccid) + "\" placeholder=\"19-22 位卡号\" autocomplete=\"off\"></div>";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">IMSI（ICCID 读不到时使用）</label><input class=\"form-input apn-identity\" type=\"text\" inputmode=\"numeric\" name=\"cellularApn" + idx + "Imsi\" value=\"" + htmlEscape(profile.imsi) + "\" placeholder=\"15 位号码\" autocomplete=\"off\"></div>";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">用户名</label><input class=\"form-input\" type=\"text\" name=\"cellularApn" + idx + "User\" value=\"" + htmlEscape(profile.user) + "\" placeholder=\"没有则留空\" autocomplete=\"off\"></div>";
+    apnProfilesHtml += "<div class=\"form-group\"><label class=\"form-label\">密码</label><input class=\"form-input\" type=\"password\" name=\"cellularApn" + idx + "Pass\" value=\"" + htmlEscape(profile.pass) + "\" placeholder=\"没有则留空\" autocomplete=\"new-password\"></div>";
+    apnProfilesHtml += "</div><p class=\"form-hint\">ICCID 和 IMSI 至少填写一个；专用配置的 APN 留空时，该 SIM 使用模组默认 APN。</p></div>";
+  }
+  html.replace("%CELLULAR_APN_PROFILES%", apnProfilesHtml);
   String notificationIconHtml = config.notificationIcon;
   notificationIconHtml.replace("&", "&amp;");
   notificationIconHtml.replace("\"", "&quot;");
@@ -910,7 +929,7 @@ void handleSave() {
     if (config.notificationIcon.length() == 0) config.notificationIcon = "📱";
   }
 
-  // 蜂窝数据 APN：全部留空时不覆盖模组默认配置
+  // 未匹配 SIM 的通用默认 APN，保留旧版配置兼容行为。
   if (server.hasArg("cellularApnName")) {
     config.cellularApnName = server.arg("cellularApnName");
     config.cellularApnName.trim();
@@ -926,6 +945,33 @@ void handleSave() {
   if (server.hasArg("cellularApnPass")) {
     config.cellularApnPass = server.arg("cellularApnPass");
     config.cellularApnPass.trim();
+  }
+
+  // SIM 专用 APN 配置：每条记录至少填写 ICCID 或 IMSI 才会参与匹配。
+  for (int i = 0; i < MAX_CELLULAR_APN_PROFILES; i++) {
+    String idx = String(i);
+    String nameKey = "cellularApn" + idx + "Name";
+    String iccidKey = "cellularApn" + idx + "Iccid";
+    String imsiKey = "cellularApn" + idx + "Imsi";
+    String apnKey = "cellularApn" + idx + "Value";
+    String userKey = "cellularApn" + idx + "User";
+    String passKey = "cellularApn" + idx + "Pass";
+    if (server.hasArg(nameKey) || server.hasArg(iccidKey) || server.hasArg(imsiKey) ||
+        server.hasArg(apnKey) || server.hasArg(userKey) || server.hasArg(passKey)) {
+      CellularApnProfile& profile = config.cellularApnProfiles[i];
+      profile.name = server.arg(nameKey);
+      profile.iccid = server.arg(iccidKey);
+      profile.imsi = server.arg(imsiKey);
+      profile.apn = server.arg(apnKey);
+      profile.user = server.arg(userKey);
+      profile.pass = server.arg(passKey);
+      profile.name.trim();
+      profile.iccid.trim();
+      profile.imsi.trim();
+      profile.apn.trim();
+      profile.user.trim();
+      profile.pass.trim();
+    }
   }
 
   // 推送通道配置：只在对应通道的字段存在时更新

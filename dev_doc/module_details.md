@@ -31,6 +31,8 @@
 5. 模组初始化 (AT 指令序列，每步失败重试+LED闪烁)
    ├── sendATandWaitOK("AT", 1000)                          // 握手
    ├── sendATandWaitOK("AT+CGACT=0,1", 5000)               // 禁数据(省流量)
+   ├── queryIccid()/queryImsi()                              // 读取 SIM 身份并选择 APN
+   ├── configureCellularDataProfile()                       // 应用匹配的 SIM 专用/默认 APN
    ├── sendATandWaitOK("AT+CNMI=2,2,0,0,0", 1000)          // 短信URC上报
    ├── sendATandWaitOK("AT+CMGF=0", 1000)                   // PDU模式
    └── waitCEREG()                                           // 等网络注册
@@ -124,6 +126,7 @@ checkSerial1URC();             // 5. 检查模组URC(短信上报)
 | 常量 | 值 | 说明 |
 |---|---|---|
 | `MAX_PUSH_CHANNELS` | 5 | 推送通道数量上限 |
+| `MAX_CELLULAR_APN_PROFILES` | 5 | SIM 专用 APN 配置数量上限 |
 | `MAX_CONCAT_PARTS` | 10 | 长短信最大分段数 |
 | `CONCAT_TIMEOUT_MS` | 30000 | 长短信等待超时(ms) |
 | `MAX_CONCAT_MESSAGES` | 5 | 同时缓存的长短信组数 |
@@ -171,6 +174,10 @@ Namespace: "sms_config"
 ├── webUser     (String, 默认 "admin")
 ├── webPass     (String, 默认 "admin123")
 ├── numBlkList  (String, 换行分隔)
+├── cellularApnName / cellularApn / cellularApnUser / cellularApnPass
+│                 (String，未匹配 SIM 的通用默认 APN)
+├── apn0Name / apn0Iccid / apn0Imsi / apn0Value / apn0User / apn0Pass
+│                 (String，SIM 专用配置，× 5)
 ├── push0en     (Bool)
 ├── push0type   (UChar)
 ├── push0url    (String)
@@ -185,6 +192,8 @@ Namespace: "sms_config"
 ### 兼容迁移机制
 
 `loadConfig()` 末尾检查旧 key `httpUrl` 和 `barkMode`，若存在则自动迁移到 `pushChannels[0]`。这是旧版单通道配置 → 新版多通道配置的迁移路径。
+
+旧版全局 APN 字段继续作为未匹配 SIM 的通用默认配置；新增的 `apn0` ~ `apn4` 记录按 ICCID 匹配，只有模组读不到 ICCID 时才按 IMSI 匹配。
 
 ### 修改指南
 
