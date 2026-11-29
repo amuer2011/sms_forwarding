@@ -404,7 +404,18 @@ void processSmsContent(const char* sender, const char* text, const char* timesta
 // 处理URC和PDU
 void checkSerial1URC() {
   static enum { IDLE,
-                WAIT_PDU } state = IDLE;
+                WAIT_PDU,
+                WAIT_CMGR } state = IDLE;
+  // +CMTI 方式读到的短信下标（-1 表示当前 PDU 来自 +CMT 上报，无需删除）
+  static int cmgrIndex = -1;
+  static unsigned long cmgrStartMs = 0;
+
+  // +CMGR 长时间无响应：放弃等待，避免卡住后续短信上报
+  if (state == WAIT_CMGR && millis() - cmgrStartMs > 5000) {
+    logCaptureLn(String("+CMGR 等待超时，放弃本次读取"));
+    cmgrIndex = -1;
+    state = IDLE;
+  }
 
   String line = readSerialLine(Serial1);
   if (line.length() == 0) return;
@@ -417,7 +428,32 @@ void checkSerial1URC() {
     if (line.startsWith("+CMT:")) {
       logCaptureLn(String("检测到+CMT，等待PDU数据..."));
       state = WAIT_PDU;
+    } else if (line.startsWith("+CMTI:")) {
+      // CNMI mt=1 时新短信只存卡并上报 +CMTI: "SM",<下标>，原来直接忽略；
+      // 这里主动用 AT+CMGR 读出来，读完再删掉，避免 SIM 卡存满
+      int comma = line.indexOf(',');
+      int idx = comma > 0 ? line.substring(comma + 1).toInt() : 0;
+      if (idx > 0) {
+        cmgrIndex = idx;
+        cmgrStartMs = millis();
+        String cmgrCmd = "AT+CMGR=";
+        cmgrCmd += idx;
+        Serial1.println(cmgrCmd);
+        logCaptureF("检测到+CMTI，读取卡内短信 #%d...\n", idx);
+        state = WAIT_CMGR;
+      }
     }
+  } else if (state == WAIT_CMGR) {
+    // 等待 AT+CMGR 响应：先是回显和 +CMGR: 头，接着是 PDU hex 行，最后 OK
+    if (line.startsWith("+CMGR:")) {
+      state = WAIT_PDU;
+    } else if (line.startsWith("+CMS ERROR") || line == "ERROR" || line == "OK") {
+      // 读失败：放弃本次读取，卡内短信保留（下次 +CMTI 或手动 CMGL 还能看到）
+      logCaptureLn(String("+CMGR 读取失败，放弃本次读取"));
+      cmgrIndex = -1;
+      state = IDLE;
+    }
+    // 其他行（回显等）直接忽略，继续等
   } else if (state == WAIT_PDU) {
     // 跳过空行
     if (line.length() == 0) {
@@ -499,12 +535,21 @@ void checkSerial1URC() {
         }
       }
       
+      // 通过 +CMTI/CMGR 读到的短信：处理完就从 SIM 卡删掉，避免存满
+      // （PDU 原文已记在日志里，解码失败也能事后查到）
+      if (cmgrIndex > 0) {
+        String cmgdCmd = "AT+CMGD=";
+        cmgdCmd += cmgrIndex;
+        Serial1.println(cmgdCmd);
+        cmgrIndex = -1;
+      }
       // 返回IDLE状态
       state = IDLE;
     } 
     // 如果是其他内容（OK、ERROR等），也返回IDLE
     else {
       logCaptureLn(String("收到非PDU数据，返回IDLE状态"));
+      cmgrIndex = -1;
       state = IDLE;
     }
   }
